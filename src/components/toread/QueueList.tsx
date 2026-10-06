@@ -24,6 +24,7 @@ import { useCatalogueGenres } from '../../hooks/useCatalogueGenres'
 import { useDisplayPrefs } from '../../hooks/useDisplayPrefs'
 import { useGridSize, type GridSize } from '../../hooks/useGridSize'
 import { useProfile } from '../../hooks/useProfile'
+import { MIN_RATED_FOR_SCORING, useQueueScoring } from '../../hooks/useQueueScoring'
 import { setSortPreference } from '../../firebase/profile'
 import type { BookFormat, UserBook } from '../../types/book'
 
@@ -64,6 +65,7 @@ export function QueueList({
   const [genreFilter, setGenreFilter] = useState<Set<string>>(new Set())
   const [formatFilter, setFormatFilter] = useState<Set<BookFormat>>(new Set())
   const { gridSize, setGridSize } = useGridSize()
+  const scoring = useQueueScoring(uid, !readOnly)
   const gridClasses = `${GRID_BASE_CLASSES} ${GRID_SIZE_CLASSES[gridSize]}`
   const groupGridClasses = `${GROUP_GRID_BASE_CLASSES} ${GRID_SIZE_CLASSES[gridSize]}`
   const { profile, loading: profileLoading } = useProfile(readOnly ? undefined : uid)
@@ -258,6 +260,43 @@ export function QueueList({
         secondaryToggleEnabled={relevancyEnabled}
         onSecondaryToggleChange={(enabled) => setPref(relevancyKey, enabled)}
       />
+
+      {!readOnly && books.length > 0 && (
+        <div className="mx-auto max-w-3xl px-4 pb-2 text-center text-xs text-muted">
+          {!scoring.ready ? (
+            <p>
+              Rate {MIN_RATED_FOR_SCORING - scoring.ratedCount} more book
+              {MIN_RATED_FOR_SCORING - scoring.ratedCount === 1 ? '' : 's'} you've read to unlock match
+              scores ({scoring.ratedCount}/{MIN_RATED_FOR_SCORING}).
+            </p>
+          ) : (
+            <button
+              onClick={() => void scoring.refresh()}
+              disabled={scoring.scoring}
+              aria-label={scoring.scoring ? 'Scoring your queue' : 'Refresh match scores'}
+              title={scoring.scoring ? 'Scoring your queue…' : 'Refresh match scores'}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted hover:text-ink disabled:hover:text-muted"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`h-4 w-4 ${scoring.scoring ? 'animate-spin' : ''}`}
+              >
+                <path d="M21 12a9 9 0 0 0-15.5-6.2L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 15.5 6.2L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+            </button>
+          )}
+          {scoring.error && <p className="mt-1 text-red-600">{scoring.error}</p>}
+        </div>
+      )}
 
       {books.length === 0 ? (
         <div className="px-4 py-16 text-center">

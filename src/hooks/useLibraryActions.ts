@@ -1,5 +1,5 @@
 import { addBookToLibrary, removeUserBook, updateUserBook } from '../firebase/firestore'
-import { scoreBook } from '../firebase/functions'
+import { scoreBooks } from '../firebase/functions'
 import { uploadCustomCover } from '../firebase/storage'
 import type { BookFormat, BookMetadata } from '../types/book'
 
@@ -13,8 +13,8 @@ export function useLibraryActions(uid: string | undefined) {
   async function addToQueue(book: BookMetadata, order = 0) {
     if (!uid) return
     await addBookToLibrary(uid, book, 'to-read', order)
-    // Fire-and-forget: score once it's in the queue. Backed by a stub for now.
-    scoreBook(book.googleVolumeId).catch(() => {})
+    // Fire-and-forget: scores whatever in the queue is still unscored (this book).
+    scoreBooks().catch(() => {})
   }
 
   async function markAsRead(book: BookMetadata) {
