@@ -1,7 +1,9 @@
 import { type ReactNode, useState } from 'react'
 import { useLibrary } from '../../hooks/useLibrary'
 import { hasReadingActivityData, ReadingActivityChart } from './ReadingActivityChart'
-import { FormatMixBar, useFormatMix } from './FormatMixChart'
+import { useFormatMix } from './FormatMixChart'
+import { useGenreMix } from './GenreMixChart'
+import { MixBar } from './MixBar'
 
 function BooksIcon() {
   return (
@@ -80,6 +82,7 @@ export function StatsSection({ uid }: { uid: string | undefined }) {
   const [expanded, setExpanded] = useState(false)
   const totalPages = books.reduce((sum, b) => sum + (b.pageCount ?? 0), 0)
   const formatMix = useFormatMix(books)
+  const genreMix = useGenreMix(books)
   const showActivityChart = hasReadingActivityData(books)
 
   return (
@@ -110,7 +113,13 @@ export function StatsSection({ uid }: { uid: string | undefined }) {
 
           {formatMix.length > 0 && (
             <div className="mt-3">
-              <FormatMixBar slices={formatMix} />
+              <MixBar slices={formatMix} />
+            </div>
+          )}
+
+          {genreMix.length > 0 && (
+            <div className="mt-2">
+              <MixBar slices={genreMix} />
             </div>
           )}
 

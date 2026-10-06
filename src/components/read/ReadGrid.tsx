@@ -27,7 +27,7 @@ import { useProfile } from '../../hooks/useProfile'
 import { setSortPreference } from '../../firebase/profile'
 import type { BookFormat, UserBook } from '../../types/book'
 
-const READ_SORT_MODES: SortMode[] = ['custom', 'title', 'date', 'genre', 'format']
+const READ_SORT_MODES: SortMode[] = ['custom', 'title', 'date', 'genre', 'format', 'rating']
 
 const GRID_BASE_CLASSES = 'mx-auto grid max-w-3xl gap-1 px-1 pb-24 sm:gap-2 sm:px-4'
 const GROUP_GRID_BASE_CLASSES = 'grid gap-1 sm:gap-2'
@@ -61,6 +61,7 @@ export function ReadGrid({
   const [sortSeeded, setSortSeeded] = useState(false)
   const [genreFilter, setGenreFilter] = useState<Set<string>>(new Set())
   const [formatFilter, setFormatFilter] = useState<Set<BookFormat>>(new Set())
+  const [ratingFilter, setRatingFilter] = useState<Set<number>>(new Set())
   const [reorderMode, setReorderMode] = useState(false)
   const { gridSize, setGridSize } = useGridSize()
   const gridClasses = `${GRID_BASE_CLASSES} ${GRID_SIZE_CLASSES[gridSize]}`
@@ -92,7 +93,7 @@ export function ReadGrid({
     [books],
   )
 
-  const filtersActive = genreFilter.size > 0 || formatFilter.size > 0
+  const filtersActive = genreFilter.size > 0 || formatFilter.size > 0 || ratingFilter.size > 0
 
   function handleSortModeChange(mode: SortMode) {
     const nextDirection = mode === sortMode ? (sortDirection === 'asc' ? 'desc' : 'asc') : 'asc'
@@ -110,6 +111,9 @@ export function ReadGrid({
     }
     if (formatFilter.size > 0) {
       list = list.filter((b) => b.format && formatFilter.has(b.format))
+    }
+    if (ratingFilter.size > 0) {
+      list = list.filter((b) => b.rating != null && ratingFilter.has(b.rating))
     }
 
     const dir = sortDirection === 'asc' ? 1 : -1
@@ -133,13 +137,18 @@ export function ReadGrid({
         sorted.sort((a, b) => dir * (keyOf(a) - keyOf(b)) || a.title.localeCompare(b.title))
         break
       }
+      case 'rating':
+        sorted.sort(
+          (a, b) => dir * ((a.rating ?? 0) - (b.rating ?? 0)) || a.title.localeCompare(b.title),
+        )
+        break
       case 'custom':
       default:
         // Ties (shared default `order`) fall back to add order until the user drags.
         sorted.sort((a, b) => a.order - b.order || a.addedAt.localeCompare(b.addedAt))
     }
     return sorted
-  }, [books, sortMode, sortDirection, genreFilter, formatFilter])
+  }, [books, sortMode, sortDirection, genreFilter, formatFilter, ratingFilter])
 
   // Genre/Format headings only make sense once the list is grouped/sorted that way —
   // grouping by iteration order works because visibleBooks is already sorted accordingly.
@@ -207,6 +216,8 @@ export function ReadGrid({
         onGenreFilterChange={setGenreFilter}
         formatFilter={formatFilter}
         onFormatFilterChange={setFormatFilter}
+        ratingFilter={ratingFilter}
+        onRatingFilterChange={setRatingFilter}
         gridSize={gridSize}
         onGridSizeChange={setGridSize}
         reorderMode={reorderMode}

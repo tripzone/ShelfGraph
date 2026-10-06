@@ -22,6 +22,29 @@
   --color-series-ebook: #eb6834;
   --color-series-audio: #1baf7a;
   --color-series-unknown: #eda100;
+
+  /* Genre-mix bar — 9 hues built the same way as the format colors above (same
+     chroma/lightness recipe as this app's blue/orange/teal/amber, so the two
+     bars read as one family) but on their own hue steps, so the two bars are
+     never mistaken for sharing one legend. Order matters: consecutive slots
+     are ~160° apart on the hue wheel (a 9-way interleave, not a plain sweep),
+     which is what clears CVD-adjacent-pair separation at this many categories
+     — validated via the dataviz palette validator (all checks pass; contrast
+     WARNs on a couple of slots are covered by this bar's own direct labels).
+     Beyond 9 slots, per the same validator, the fix is folding into "Other",
+     not adding a 10th hue. */
+  --color-series-genre-1: #2f8aca;
+  --color-series-genre-2: #ca3c2f;
+  --color-series-genre-3: #2fcaa4;
+  --color-series-genre-4: #ca2f8a;
+  --color-series-genre-5: #2fca3c;
+  --color-series-genre-6: #a42fca;
+  --color-series-genre-7: #8aca2f;
+  --color-series-genre-8: #3c2fca;
+  --color-series-genre-9: #caa42f;
+  /* Neutral bucket for genres folded into "Other" — deliberately desaturated
+     so it never competes with an actual category. */
+  --color-series-other: #9a9a9a;
 }
 
 /* Every color above is a CSS variable, so re-pointing them here re-themes the whole
@@ -40,6 +63,17 @@
   --color-series-ebook: #d95926;
   --color-series-audio: #199e70;
   --color-series-unknown: #c98500;
+
+  --color-series-genre-1: #2c87c9;
+  --color-series-genre-2: #c9392c;
+  --color-series-genre-3: #25a988;
+  --color-series-genre-4: #c92c87;
+  --color-series-genre-5: #27af32;
+  --color-series-genre-6: #a22cc9;
+  --color-series-genre-7: #70a524;
+  --color-series-genre-8: #4e42d6;
+  --color-series-genre-9: #b08d27;
+  --color-series-other: #6e6e6e;
 }
 
 html,

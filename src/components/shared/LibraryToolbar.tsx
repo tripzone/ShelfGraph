@@ -13,7 +13,7 @@ import type { BookFormat } from '../../types/book'
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/
 
-export type SortMode = 'custom' | 'title' | 'date' | 'genre' | 'format'
+export type SortMode = 'custom' | 'title' | 'date' | 'genre' | 'format' | 'rating'
 export type SortDirection = 'asc' | 'desc'
 
 const BASE_SORT_LABELS: Record<SortMode, string> = {
@@ -22,7 +22,10 @@ const BASE_SORT_LABELS: Record<SortMode, string> = {
   date: 'Date Finished',
   genre: 'Genre',
   format: 'Format',
+  rating: 'Rating',
 }
+
+const RATING_VALUES = [1, 2, 3, 4, 5] as const
 
 export const FORMAT_LABELS: Record<BookFormat, string> = {
   physical: 'Physical',
@@ -105,6 +108,9 @@ interface LibraryToolbarProps {
   onGenreFilterChange: (next: Set<string>) => void
   formatFilter: Set<BookFormat>
   onFormatFilterChange: (next: Set<BookFormat>) => void
+  /** Filter by star rating (Read tab only) — when provided, shows a Rating filter section. */
+  ratingFilter?: Set<number>
+  onRatingFilterChange?: (next: Set<number>) => void
   gridSize: GridSize
   onGridSizeChange: (size: GridSize) => void
   reorderMode: boolean
@@ -136,6 +142,8 @@ export function LibraryToolbar({
   onGenreFilterChange,
   formatFilter,
   onFormatFilterChange,
+  ratingFilter,
+  onRatingFilterChange,
   gridSize,
   onGridSizeChange,
   reorderMode,
@@ -267,7 +275,15 @@ export function LibraryToolbar({
     onFormatFilterChange(next)
   }
 
-  const filterCount = genreFilter.size + formatFilter.size
+  function toggleRating(rating: number) {
+    if (!onRatingFilterChange) return
+    const next = new Set(ratingFilter)
+    if (next.has(rating)) next.delete(rating)
+    else next.add(rating)
+    onRatingFilterChange(next)
+  }
+
+  const filterCount = genreFilter.size + formatFilter.size + (ratingFilter?.size ?? 0)
 
   return (
     <div ref={containerRef} className="relative mx-auto flex max-w-3xl items-center gap-1 px-4 py-1">
@@ -342,6 +358,31 @@ export function LibraryToolbar({
               ))}
             </div>
 
+            {onRatingFilterChange && (
+              <>
+                <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                  Rating
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {RATING_VALUES.map((rating) => (
+                    <button
+                      key={rating}
+                      type="button"
+                      onClick={() => toggleRating(rating)}
+                      aria-label={`${rating} star${rating === 1 ? '' : 's'}`}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
+                        ratingFilter?.has(rating)
+                          ? 'border-ink bg-ink text-ink-inverse'
+                          : 'border-hairline text-ink'
+                      }`}
+                    >
+                      {'★'.repeat(rating)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
             {genres.length > 0 && (
               <>
                 <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
@@ -372,6 +413,7 @@ export function LibraryToolbar({
                 onClick={() => {
                   onGenreFilterChange(new Set())
                   onFormatFilterChange(new Set())
+                  onRatingFilterChange?.(new Set())
                 }}
                 className="mt-3 text-xs font-medium text-muted underline"
               >
