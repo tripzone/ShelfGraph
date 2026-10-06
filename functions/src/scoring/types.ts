@@ -9,13 +9,16 @@ export interface CandidateBook {
 
 export interface RatedBook extends CandidateBook {
   rating: number
+  finishedYear: number | null
 }
 
-export interface ScoreResult {
+export interface BookScore {
+  googleVolumeId: string
   score: number
   rationale: string
 }
 
-export interface ScoreProvider {
-  scoreBook(candidate: CandidateBook, ratedBooks: RatedBook[]): Promise<ScoreResult>
+export interface BatchScoreProvider {
+  /** Scores every candidate in one call. Candidates the model skips are simply omitted. */
+  scoreBooks(candidates: CandidateBook[], ratedBooks: RatedBook[]): Promise<BookScore[]>
 }

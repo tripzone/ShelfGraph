@@ -18,7 +18,13 @@ service cloud.firestore {
         allow write: if isOwner(uid);
       }
 
-      match /recommendations/{bookId} {
+      // Discover suggestions saved for later; excluded from discovery and used as a taste signal.
+      match /saved/{bookId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Discover suggestions the reader marked "not interested"; the server reads these too.
+      match /dismissed/{bookId} {
         allow read, write: if isOwner(uid);
       }
 
