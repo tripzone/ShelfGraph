@@ -133,3 +133,13 @@ body {
     transform: rotate(0.4deg);
   }
 }
+
+/* Indeterminate progress bar for long-running requests (e.g. Discover refresh). */
+@keyframes progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}

@@ -36,8 +36,12 @@ function booksCol(uid: string) {
   return collection(db, 'users', uid, 'books')
 }
 
-function recommendationsCol(uid: string) {
-  return collection(db, 'users', uid, 'recommendations')
+function savedCol(uid: string) {
+  return collection(db, 'users', uid, 'saved')
+}
+
+function dismissedCol(uid: string) {
+  return collection(db, 'users', uid, 'dismissed')
 }
 
 function fromDoc(id: string, data: Record<string, unknown>): UserBook {
@@ -86,20 +90,26 @@ export function subscribeToAllBooks(uid: string, callback: (books: UserBook[]) =
   })
 }
 
-export function subscribeToRecommendations(
-  uid: string,
-  callback: (books: RecommendedBook[]) => void,
-) {
-  return onSnapshot(recommendationsCol(uid), (snapshot) => {
-    callback(
-      snapshot.docs.map((d) => {
+/** "Save for later" on a Discover suggestion: kept in its own list, never rediscovered. */
+export async function saveForLater(uid: string, book: RecommendedBook) {
+  await setDoc(doc(savedCol(uid), book.googleVolumeId), { ...book, savedAt: serverTimestamp() })
+}
+
+export async function removeSaved(uid: string, volumeId: string) {
+  await deleteDoc(doc(savedCol(uid), volumeId))
+}
+
+export function subscribeToSaved(uid: string, callback: (books: RecommendedBook[]) => void) {
+  return onSnapshot(savedCol(uid), (snapshot) => {
+    const docs = snapshot.docs
+      .map((d) => {
         const data = d.data()
-        return {
+        const book: RecommendedBook = {
           googleVolumeId: d.id,
           title: data.title,
           authors: data.authors ?? [],
           coverUrl: data.coverUrl ?? null,
-          defaultCoverUrl: data.coverUrl ?? null,
+          defaultCoverUrl: data.defaultCoverUrl ?? data.coverUrl ?? null,
           pageCount: data.pageCount ?? null,
           categories: data.categories ?? [],
           description: data.description ?? '',
@@ -108,10 +118,21 @@ export function subscribeToRecommendations(
           isbn: data.isbn ?? null,
           score: data.score ?? 0,
           rationale: data.rationale ?? '',
-          generatedAt: toIso(data.generatedAt) ?? new Date().toISOString(),
-        } satisfies RecommendedBook
-      }),
-    )
+        }
+        return { book, savedAt: toIso(data.savedAt) ?? new Date().toISOString() }
+      })
+      // Most recently saved first.
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    callback(docs.map((d) => d.book))
+  })
+}
+
+/** "Not interested" on a Discover suggestion — a permanent exclusion for future discoveries. */
+export async function dismissBook(uid: string, book: BookMetadata) {
+  await setDoc(doc(dismissedCol(uid), book.googleVolumeId), {
+    title: book.title,
+    author: book.authors[0] ?? '',
+    dismissedAt: serverTimestamp(),
   })
 }
 

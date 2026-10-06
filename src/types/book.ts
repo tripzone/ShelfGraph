@@ -30,11 +30,11 @@ export interface UserBook extends BookMetadata {
   addedAt: string // ISO date
 }
 
-/** A candidate surfaced on the Recommendations tab. */
+/** A net-new book suggested on the Discover tab. Lives only in the session, never in Firestore. */
 export interface RecommendedBook extends BookMetadata {
+  /** 0-100 probability the reader would really enjoy it. */
   score: number
   rationale: string
-  generatedAt: string
 }
 
 /** Shape returned by the Google Books volumes API, trimmed to what we use. */
