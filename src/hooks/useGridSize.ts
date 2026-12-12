@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
-export type GridSize = 'xs' | 's' | 'm' | 'l'
+export type GridSize = 'xxxs' | 'xxs' | 'xs' | 's' | 'm' | 'l' | 'xl'
 const STORAGE_KEY = 'gridSize'
-const VALID_SIZES: GridSize[] = ['xs', 's', 'm', 'l']
+const VALID_SIZES: GridSize[] = ['xxxs', 'xxs', 'xs', 's', 'm', 'l', 'xl']
 
 function resolveInitialGridSize(): GridSize {
   const stored = localStorage.getItem(STORAGE_KEY)

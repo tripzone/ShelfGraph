@@ -143,3 +143,362 @@ body {
     transform: translateX(350%);
   }
 }
+
+/* Sticker-book ribbon, filled state: stroke and fill carry the same color at every
+   step, so the whole shape reads as one flat color at a time rather than an outline
+   over a fill. Each color holds, then cuts instantly to the next (two stops at the
+   same %) — no blending between them, and no interpolation across the 100%->0% loop
+   point either. */
+@keyframes rainbow-flash {
+  0%,
+  14.29% {
+    fill: #ff3b30;
+    stroke: #ff3b30;
+  }
+  14.29%,
+  28.57% {
+    fill: #ff9500;
+    stroke: #ff9500;
+  }
+  28.57%,
+  42.86% {
+    fill: #ffcc00;
+    stroke: #ffcc00;
+  }
+  42.86%,
+  57.14% {
+    fill: #34c759;
+    stroke: #34c759;
+  }
+  57.14%,
+  71.43% {
+    fill: #007aff;
+    stroke: #007aff;
+  }
+  71.43%,
+  85.71% {
+    fill: #5856d6;
+    stroke: #5856d6;
+  }
+  85.71%,
+  100% {
+    fill: #af52de;
+    stroke: #af52de;
+  }
+}
+/* Paired with the Tailwind arbitrary `animate-[rainbow-flash_...]` utility at the call
+   site (a bare marker, not itself a style) so reduced-motion can target a stable,
+   unescaped class name instead of Tailwind's bracketed one. */
+@media (prefers-reduced-motion: reduce) {
+  .sticker-flash {
+    animation: none !important;
+  }
+}
+
+/* The DancingBook loading animation — see src/components/read/DancingBook.tsx. */
+@keyframes dancing-book-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+.dancing-book-body {
+  animation: dancing-book-bob 0.6s ease-in-out infinite;
+}
+
+@keyframes dancing-book-arm-left {
+  0%,
+  100% {
+    transform: rotate(-20deg);
+  }
+  50% {
+    transform: rotate(50deg);
+  }
+}
+@keyframes dancing-book-arm-right {
+  0%,
+  100% {
+    transform: rotate(20deg);
+  }
+  50% {
+    transform: rotate(-50deg);
+  }
+}
+.dancing-book-arm {
+  position: absolute;
+  top: 14%;
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  transform-origin: top center;
+}
+.dancing-book-arm-left {
+  left: -5px;
+  animation: dancing-book-arm-left 0.6s ease-in-out infinite;
+}
+.dancing-book-arm-right {
+  right: -5px;
+  animation: dancing-book-arm-right 0.6s ease-in-out infinite;
+}
+
+@keyframes dancing-book-leg-left {
+  0%,
+  100% {
+    transform: rotate(15deg);
+  }
+  50% {
+    transform: rotate(-25deg);
+  }
+}
+@keyframes dancing-book-leg-right {
+  0%,
+  100% {
+    transform: rotate(-15deg);
+  }
+  50% {
+    transform: rotate(25deg);
+  }
+}
+.dancing-book-leg {
+  position: absolute;
+  bottom: -20px;
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  transform-origin: top center;
+}
+.dancing-book-leg-left {
+  left: 32%;
+  animation: dancing-book-leg-left 0.6s ease-in-out infinite;
+}
+.dancing-book-leg-right {
+  right: 32%;
+  animation: dancing-book-leg-right 0.6s ease-in-out infinite;
+}
+
+/* Sprinkled from the top of the cover ("hair") — falls, drifts sideways by --dancing-book-drift
+   (set per-piece inline so each one takes its own path), spins, and fades, looping forever for
+   as long as the loading phase lasts. */
+/* Whale-spout sprinkles: blast straight up out of the top of the cover, slow at the peak,
+   then fan out sideways and fall past the book. The per-keyframe timing functions give the
+   up-leg an ease-out (decelerating) and the down-leg an ease-in (accelerating), so the arc reads
+   as gravity rather than a straight line. */
+@keyframes dancing-book-sprinkle-spout {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  40% {
+    transform: translate(calc(var(--dancing-book-drift) * 0.35), calc(var(--dancing-book-rise) * -1))
+      rotate(180deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  100% {
+    transform: translate(var(--dancing-book-drift), 150px) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+.dancing-book-sprinkle {
+  position: absolute;
+  border-radius: 1px;
+  animation-name: dancing-book-sprinkle-spout;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dancing-book-body,
+  .dancing-book-arm,
+  .dancing-book-leg,
+  .dancing-book-sprinkle {
+    animation: none !important;
+  }
+}
+
+/* The secret 4-4-3-3 "credits" screen — see src/components/read/CreditsOverlay.tsx. */
+@keyframes credits-title-zoom {
+  0% {
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  35% {
+    top: 50%;
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 1;
+  }
+  60% {
+    top: 50%;
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 1;
+  }
+  100% {
+    top: 6%;
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 1;
+  }
+}
+.credits-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  animation: credits-title-zoom 3.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* Each book gets the same loop but its own randomized animation-duration/delay (set inline per
+   element), so a shared keyframe still reads as many books dancing out of sync with each other. */
+@keyframes credits-book-dance {
+  0% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  25% {
+    transform: translate(36px, -26px) rotate(7deg);
+  }
+  50% {
+    transform: translate(-28px, 18px) rotate(-9deg);
+  }
+  75% {
+    transform: translate(26px, 26px) rotate(6deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+}
+.credits-book {
+  animation-name: credits-book-dance;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* The two figures stand side by side; each head leans toward the other and springs back, in
+   sync, so together they read as headbutting each other rather than each just bobbing in place. */
+@keyframes credits-figure-head-bump-right {
+  0%,
+  100% {
+    transform: translateX(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateX(7px) rotate(16deg);
+  }
+}
+@keyframes credits-figure-head-bump-left {
+  0%,
+  100% {
+    transform: translateX(0) rotate(4deg);
+  }
+  50% {
+    transform: translateX(-7px) rotate(-16deg);
+  }
+}
+.credits-figure-head {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  margin: 0 auto;
+}
+.credits-figure-head-right {
+  animation: credits-figure-head-bump-right 0.5s ease-in-out infinite;
+}
+.credits-figure-head-left {
+  animation: credits-figure-head-bump-left 0.5s ease-in-out infinite;
+}
+.credits-figure-body {
+  position: relative;
+  width: 4px;
+  height: 38px;
+  background: #fff;
+  margin: 0 auto;
+}
+
+@keyframes credits-figure-arm-left {
+  0%,
+  100% {
+    transform: rotate(-30deg);
+  }
+  50% {
+    transform: rotate(40deg);
+  }
+}
+@keyframes credits-figure-arm-right {
+  0%,
+  100% {
+    transform: rotate(30deg);
+  }
+  50% {
+    transform: rotate(-40deg);
+  }
+}
+.credits-figure-arm {
+  position: absolute;
+  top: 4px;
+  width: 3px;
+  height: 22px;
+  background: #fff;
+  border-radius: 2px;
+  transform-origin: top center;
+}
+.credits-figure-arm-left {
+  left: -3px;
+  animation: credits-figure-arm-left 0.5s ease-in-out infinite;
+}
+.credits-figure-arm-right {
+  right: -3px;
+  animation: credits-figure-arm-right 0.5s ease-in-out infinite;
+}
+
+@keyframes credits-figure-leg-left {
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+@keyframes credits-figure-leg-right {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+.credits-figure-leg {
+  position: absolute;
+  bottom: -20px;
+  width: 3px;
+  height: 20px;
+  background: #fff;
+  border-radius: 2px;
+  transform-origin: top center;
+}
+.credits-figure-leg-left {
+  left: -1px;
+  animation: credits-figure-leg-left 0.5s ease-in-out infinite;
+}
+.credits-figure-leg-right {
+  right: -1px;
+  animation: credits-figure-leg-right 0.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credits-title,
+  .credits-book,
+  .credits-figure-head-left,
+  .credits-figure-head-right,
+  .credits-figure-arm,
+  .credits-figure-leg {
+    animation: none !important;
+  }
+}

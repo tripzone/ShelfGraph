@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
-import { reorderBooks, subscribeToBooksByStatus, updateUserBook } from '../firebase/firestore'
-import type { UserBook } from '../types/book'
+import {
+  reorderBooks,
+  reorderLegends,
+  setMedal as setMedalInFirestore,
+  subscribeToBooksByStatus,
+  updateUserBook,
+} from '../firebase/firestore'
+import type { Medal, UserBook } from '../types/book'
 
 /** Books with status='read' — the Tab 1 archive. */
 export function useLibrary(uid: string | undefined) {
@@ -26,6 +32,31 @@ export function useLibrary(uid: string | undefined) {
     await updateUserBook(uid, volumeId, { rating })
   }
 
+  async function toggleSticker(volumeId: string, isSticker: boolean) {
+    if (!uid) return
+    await updateUserBook(uid, volumeId, { isSticker })
+  }
+
+  async function toggleGoldStar(volumeId: string, hasGoldStar: boolean) {
+    if (!uid) return
+    await updateUserBook(uid, volumeId, { hasGoldStar })
+  }
+
+  async function setMedal(volumeId: string, medal: Medal | null) {
+    if (!uid) return
+    await setMedalInFirestore(uid, volumeId, medal)
+  }
+
+  async function setDifficulty(volumeId: string, difficulty: number | null) {
+    if (!uid) return
+    await updateUserBook(uid, volumeId, { difficulty })
+  }
+
+  async function reorderLegendList(orderedVolumeIds: string[]) {
+    if (!uid) return
+    await reorderLegends(uid, orderedVolumeIds)
+  }
+
   async function reorder(orderedVolumeIds: string[]) {
     if (!uid) return
     // Optimistic local reorder so drag feels instant; onSnapshot reconciles after.
@@ -36,5 +67,15 @@ export function useLibrary(uid: string | undefined) {
     await reorderBooks(uid, orderedVolumeIds)
   }
 
-  return { books, loading, rateBook, reorder }
+  return {
+    books,
+    loading,
+    rateBook,
+    toggleSticker,
+    toggleGoldStar,
+    setMedal,
+    setDifficulty,
+    reorder,
+    reorderLegends: reorderLegendList,
+  }
 }

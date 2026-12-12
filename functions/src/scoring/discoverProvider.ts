@@ -19,7 +19,7 @@ const THINKING_BUDGET = 1024
  */
 export function suggestionsRequested(filters: DiscoverFilters): number {
   const strict = filters.era === 'new' || (filters.length !== undefined && filters.length !== 'any')
-  return strict ? 24 : 18
+  return strict ? 26 : 20
 }
 
 export type Lane = 'close' | 'adjacent' | 'wildcard'
@@ -90,7 +90,9 @@ Rules for the whole list:
 - Include some non-fiction if their ratings suggest they enjoy it.
 - Never suggest a book from the "already have", "not interested" or "already shown" lists, and avoid close sequels to books they rated low.
 
-For each book write a one-sentence rationale (under 25 words) addressed to the reader, naming what they rated that connects to it. Books on their to-read list are unrated signals of interest, not endorsements: they show what appeals to the reader but say nothing about how it turned out. Books they saved for later are a stronger version of that: the reader looked at each one and said "yes, this appeals to me", so treat them as a positive signal of taste. Books they marked not interested are the opposite: a negative signal.`
+For each book write a one-sentence rationale (under 25 words) addressed to the reader, naming what they rated that connects to it. Books on their to-read list are unrated signals of interest, not endorsements: they show what appeals to the reader but say nothing about how it turned out. Books they saved for later are a stronger version of that: the reader looked at each one and said "yes, this appeals to me", so treat them as a positive signal of taste. Books they marked not interested are the opposite: a negative signal.
+
+The "already shown" list can get long — this reader has either used this feature before or saved many books. A long list is not a wall to route narrowly around; it is a sign to reach further. If it is long, deliberately favor titles, authors and subgenres you have not already leaned on, rather than near-duplicates or the next-most-obvious pick in the same vein.`
 
 function list(items: TitleAuthor[]): string {
   return items.map((b) => `- "${b.title}" by ${b.author}`).join('\n') || '(none)'

@@ -34,10 +34,13 @@ const GRID_BASE_CLASSES = 'mx-auto grid max-w-3xl gap-1 px-1 pb-24 sm:gap-2 sm:p
 const GROUP_GRID_BASE_CLASSES = 'grid gap-1 sm:gap-2'
 
 const GRID_SIZE_CLASSES: Record<GridSize, string> = {
+  xxxs: 'grid-cols-8 sm:grid-cols-10',
+  xxs: 'grid-cols-6 sm:grid-cols-8',
   xs: 'grid-cols-5 sm:grid-cols-7',
   s: 'grid-cols-4 sm:grid-cols-5',
   m: 'grid-cols-3 sm:grid-cols-4',
   l: 'grid-cols-2 sm:grid-cols-3',
+  xl: 'grid-cols-1',
 }
 
 export function QueueList({

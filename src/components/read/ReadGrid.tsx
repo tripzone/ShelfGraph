@@ -10,6 +10,14 @@ import {
 import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable'
 import { CoverTile } from './CoverTile'
 import { SortableCoverTile } from './SortableCoverTile'
+import { HallOfFameModal } from './HallOfFameModal'
+import { MissionModal } from './MissionModal'
+import { AccomplishmentsModal } from './AccomplishmentsModal'
+import { MissionBanner } from './MissionBanner'
+import { CreditsOverlay } from './CreditsOverlay'
+import { GameArena } from './GameArena'
+import { SecretCodesModal } from './SecretCodesModal'
+import { Confetti, type ConfettiVariant } from '../shared/Confetti'
 import {
   LibraryToolbar,
   FORMAT_ORDER,
@@ -19,13 +27,15 @@ import {
 } from '../shared/LibraryToolbar'
 import { DetailModal } from '../shared/DetailModal'
 import { useLibrary } from '../../hooks/useLibrary'
+import { useMission } from '../../hooks/useMission'
+import { useAccomplishments } from '../../hooks/useAccomplishments'
 import { useLibraryActions } from '../../hooks/useLibraryActions'
 import { useCatalogueGenres } from '../../hooks/useCatalogueGenres'
 import { useDisplayPrefs } from '../../hooks/useDisplayPrefs'
 import { useGridSize, type GridSize } from '../../hooks/useGridSize'
 import { useProfile } from '../../hooks/useProfile'
 import { setSortPreference } from '../../firebase/profile'
-import type { BookFormat, UserBook } from '../../types/book'
+import { MEDAL_RANKS, type BookFormat, type UserBook } from '../../types/book'
 
 const READ_SORT_MODES: SortMode[] = ['custom', 'title', 'date', 'genre', 'format', 'rating']
 
@@ -33,10 +43,13 @@ const GRID_BASE_CLASSES = 'mx-auto grid max-w-3xl gap-1 px-1 pb-24 sm:gap-2 sm:p
 const GROUP_GRID_BASE_CLASSES = 'grid gap-1 sm:gap-2'
 
 const GRID_SIZE_CLASSES: Record<GridSize, string> = {
+  xxxs: 'grid-cols-8 sm:grid-cols-10',
+  xxs: 'grid-cols-6 sm:grid-cols-8',
   xs: 'grid-cols-5 sm:grid-cols-7',
   s: 'grid-cols-4 sm:grid-cols-5',
   m: 'grid-cols-3 sm:grid-cols-4',
   l: 'grid-cols-2 sm:grid-cols-3',
+  xl: 'grid-cols-1',
 }
 
 function dateKey(book: UserBook): number {
@@ -52,7 +65,17 @@ export function ReadGrid({
   /** Viewing someone else's public profile — no edits, no drag, view/sort/filter only. */
   readOnly?: boolean
 }) {
-  const { books, loading, rateBook, reorder } = useLibrary(uid)
+  const {
+    books,
+    loading,
+    rateBook,
+    toggleSticker,
+    toggleGoldStar,
+    setMedal,
+    setDifficulty,
+    reorder,
+    reorderLegends,
+  } = useLibrary(uid)
   const { changeCover, resetCover, setFinishedDate, setFormat, removeBook, updateDetails } =
     useLibraryActions(uid)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -62,7 +85,42 @@ export function ReadGrid({
   const [genreFilter, setGenreFilter] = useState<Set<string>>(new Set())
   const [formatFilter, setFormatFilter] = useState<Set<BookFormat>>(new Set())
   const [ratingFilter, setRatingFilter] = useState<Set<number>>(new Set())
+  const [stickerFilter, setStickerFilter] = useState(false)
+  const [starFilter, setStarFilter] = useState(false)
+  const [medalFilter, setMedalFilter] = useState(false)
   const [reorderMode, setReorderMode] = useState(false)
+  const [legendsOpen, setLegendsOpen] = useState(false)
+  const [missionOpen, setMissionOpen] = useState(false)
+  const [accomplishmentsOpen, setAccomplishmentsOpen] = useState(false)
+  const [creditsOpen, setCreditsOpen] = useState(false)
+  const [arenaOpen, setArenaOpen] = useState(false)
+  const [codesListOpen, setCodesListOpen] = useState(false)
+  const [confettiKey, setConfettiKey] = useState(0)
+  const [confettiVariant, setConfettiVariant] = useState<ConfettiVariant>('rain')
+  const { mission, acceptMission, completeMission } = useMission(uid)
+  const { accomplishments } = useAccomplishments(uid)
+
+  function handleSecretCode() {
+    setConfettiVariant('rain')
+    setConfettiKey((k) => k + 1)
+    setLegendsOpen(true)
+  }
+
+  function handleMissionCode() {
+    setConfettiVariant('spout')
+    setConfettiKey((k) => k + 1)
+    setMissionOpen(true)
+  }
+
+  function handleAccomplishmentsCode() {
+    setConfettiVariant('rain')
+    setConfettiKey((k) => k + 1)
+    setAccomplishmentsOpen(true)
+  }
+
+  function handleCreditsCode() {
+    setCreditsOpen(true)
+  }
   const { gridSize, setGridSize } = useGridSize()
   const gridClasses = `${GRID_BASE_CLASSES} ${GRID_SIZE_CLASSES[gridSize]}`
   const groupGridClasses = `${GROUP_GRID_BASE_CLASSES} ${GRID_SIZE_CLASSES[gridSize]}`
@@ -93,7 +151,13 @@ export function ReadGrid({
     [books],
   )
 
-  const filtersActive = genreFilter.size > 0 || formatFilter.size > 0 || ratingFilter.size > 0
+  const filtersActive =
+    genreFilter.size > 0 ||
+    formatFilter.size > 0 ||
+    ratingFilter.size > 0 ||
+    stickerFilter ||
+    starFilter ||
+    medalFilter
 
   function handleSortModeChange(mode: SortMode) {
     const nextDirection = mode === sortMode ? (sortDirection === 'asc' ? 'desc' : 'asc') : 'asc'
@@ -114,6 +178,18 @@ export function ReadGrid({
     }
     if (ratingFilter.size > 0) {
       list = list.filter((b) => b.rating != null && ratingFilter.has(b.rating))
+    }
+    if (stickerFilter) {
+      list = list.filter((b) => b.isSticker)
+    }
+    if (starFilter) {
+      list = list.filter((b) => b.hasGoldStar)
+    }
+    if (medalFilter) {
+      list = list.filter((b) => b.medal != null)
+      // The whole point of this filter is the podium order — gold, silver, bronze — regardless
+      // of whatever sort mode is otherwise selected.
+      return [...list].sort((a, b) => MEDAL_RANKS.indexOf(a.medal!) - MEDAL_RANKS.indexOf(b.medal!))
     }
 
     const dir = sortDirection === 'asc' ? 1 : -1
@@ -148,7 +224,17 @@ export function ReadGrid({
         sorted.sort((a, b) => a.order - b.order || a.addedAt.localeCompare(b.addedAt))
     }
     return sorted
-  }, [books, sortMode, sortDirection, genreFilter, formatFilter, ratingFilter])
+  }, [
+    books,
+    sortMode,
+    sortDirection,
+    genreFilter,
+    formatFilter,
+    ratingFilter,
+    stickerFilter,
+    starFilter,
+    medalFilter,
+  ])
 
   // Genre/Format headings only make sense once the list is grouped/sorted that way —
   // grouping by iteration order works because visibleBooks is already sorted accordingly.
@@ -218,6 +304,18 @@ export function ReadGrid({
         onFormatFilterChange={setFormatFilter}
         ratingFilter={ratingFilter}
         onRatingFilterChange={setRatingFilter}
+        stickerFilter={stickerFilter}
+        onStickerFilterChange={setStickerFilter}
+        starFilter={starFilter}
+        onStarFilterChange={setStarFilter}
+        medalFilter={medalFilter}
+        onMedalFilterChange={setMedalFilter}
+        onSecretCode={handleSecretCode}
+        onMissionCode={handleMissionCode}
+        onAccomplishmentsCode={handleAccomplishmentsCode}
+        onCreditsCode={handleCreditsCode}
+        onArenaCode={() => setArenaOpen(true)}
+        onCodesListCode={() => setCodesListOpen(true)}
         gridSize={gridSize}
         onGridSizeChange={setGridSize}
         reorderMode={reorderMode}
@@ -234,6 +332,13 @@ export function ReadGrid({
           readOnly ? (enabled) => setPref('showRelevancyReadOther', enabled) : undefined
         }
       />
+
+      {mission && (
+        <MissionBanner
+          mission={mission}
+          onComplete={readOnly ? undefined : () => void completeMission(mission)}
+        />
+      )}
 
       {books.length === 0 ? (
         <div className="px-4 py-16 text-center">
@@ -307,6 +412,13 @@ export function ReadGrid({
           book={selected}
           onClose={() => setSelectedId(null)}
           onRate={readOnly ? undefined : (rating) => rateBook(selected.googleVolumeId, rating)}
+          onToggleSticker={
+            readOnly ? undefined : (on) => toggleSticker(selected.googleVolumeId, on)
+          }
+          onToggleGoldStar={
+            readOnly ? undefined : (on) => toggleGoldStar(selected.googleVolumeId, on)
+          }
+          onSetMedal={readOnly ? undefined : (medal) => setMedal(selected.googleVolumeId, medal)}
           onChangeCover={readOnly ? undefined : (file) => changeCover(selected.googleVolumeId, file)}
           onResetCover={
             readOnly ? undefined : () => resetCover(selected.googleVolumeId, selected.defaultCoverUrl)
@@ -358,6 +470,38 @@ export function ReadGrid({
           }
         />
       )}
+
+      {confettiKey > 0 && <Confetti key={confettiKey} variant={confettiVariant} />}
+
+      {legendsOpen && (
+        <HallOfFameModal
+          books={books}
+          onClose={() => setLegendsOpen(false)}
+          onSetDifficulty={readOnly ? undefined : setDifficulty}
+          onReorder={readOnly ? undefined : reorderLegends}
+        />
+      )}
+
+      {missionOpen && (
+        <MissionModal
+          stickerBooks={books.filter((b) => b.isSticker)}
+          mission={mission}
+          readOnly={readOnly}
+          onClose={() => setMissionOpen(false)}
+          onAccept={acceptMission}
+        />
+      )}
+
+      {accomplishmentsOpen && (
+        <AccomplishmentsModal
+          accomplishments={accomplishments}
+          onClose={() => setAccomplishmentsOpen(false)}
+        />
+      )}
+
+      {creditsOpen && <CreditsOverlay onClose={() => setCreditsOpen(false)} />}
+      {arenaOpen && <GameArena onClose={() => setArenaOpen(false)} />}
+      {codesListOpen && <SecretCodesModal onClose={() => setCodesListOpen(false)} />}
     </>
   )
 }

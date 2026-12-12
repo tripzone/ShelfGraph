@@ -8,6 +8,7 @@ import {
   toUsernameLower,
 } from '../../firebase/profile'
 import { signOutUser } from '../../firebase/auth'
+import { StickerIcon } from './StickerIcon'
 import type { GridSize } from '../../hooks/useGridSize'
 import type { BookFormat } from '../../types/book'
 
@@ -27,6 +28,20 @@ const BASE_SORT_LABELS: Record<SortMode, string> = {
 
 const RATING_VALUES = [1, 2, 3, 4, 5] as const
 
+/** The secret code: tap the 2-star rating chip twice, then the 1-star chip twice. */
+const SECRET_CODE = [2, 2, 1, 1]
+/** Tap the 5-star chip twice, then the 4-star chip twice: start this week's mission. */
+const MISSION_CODE = [5, 5, 4, 4]
+/** Tap the 5-star chip twice, then the 3-star chip twice: view completed missions. */
+const ACCOMPLISHMENTS_CODE = [5, 5, 3, 3]
+/** Tap the 4-star chip twice, then the 3-star chip twice: roll the credits. */
+const CREDITS_CODE = [4, 4, 3, 3]
+/** Tap the 5-star chip twice, then the 1-star chip twice: enter the game arena. */
+const ARENA_CODE = [5, 5, 1, 1]
+/** Tap the 1-star chip four times: list every secret code. */
+const CODES_LIST_CODE = [1, 1, 1, 1]
+const SECRET_CODE_LENGTH = 4
+
 export const FORMAT_LABELS: Record<BookFormat, string> = {
   physical: 'Physical',
   ebook: 'Ebook',
@@ -41,10 +56,13 @@ export function formatLabel(format: BookFormat | null): string {
 }
 
 const GRID_SIZE_LABELS: Record<GridSize, string> = {
+  xxxs: 'XXXS',
+  xxs: 'XXS',
   xs: 'XS',
   s: 'S',
   m: 'M',
   l: 'L',
+  xl: 'XL',
 }
 
 const FORMATS = Object.keys(FORMAT_LABELS) as BookFormat[]
@@ -111,6 +129,30 @@ interface LibraryToolbarProps {
   /** Filter by star rating (Read tab only) — when provided, shows a Rating filter section. */
   ratingFilter?: Set<number>
   onRatingFilterChange?: (next: Set<number>) => void
+  /** Filter to sticker books only (Read tab only) — when provided, shows a Badges filter section. */
+  stickerFilter?: boolean
+  onStickerFilterChange?: (next: boolean) => void
+  /** Filter to gold-star books only (Read tab only) — when provided, shows a Badges filter section. */
+  starFilter?: boolean
+  onStarFilterChange?: (next: boolean) => void
+  /** Filter to books with any medal (Read tab only) — when provided, shows a Badges filter section. */
+  medalFilter?: boolean
+  onMedalFilterChange?: (next: boolean) => void
+  /**
+   * Fired when the rating chips are tapped in the secret 2-2-1-1 sequence. Works on both the
+   * owner's own toolbar and a visitor's read-only one.
+   */
+  onSecretCode?: () => void
+  /** Fired on the secret 5-5-4-4 sequence: start (or view) this week's mission. */
+  onMissionCode?: () => void
+  /** Fired on the secret 5-5-3-3 sequence: view the completed-missions list. */
+  onAccomplishmentsCode?: () => void
+  /** Fired on the secret 4-4-3-3 sequence: roll the credits. */
+  onCreditsCode?: () => void
+  /** Fired on the secret 5-5-1-1 sequence: enter the game arena. Only fires at XXXS grid size. */
+  onArenaCode?: () => void
+  /** Fired on the secret 1-1-1-1 sequence: list every secret code. */
+  onCodesListCode?: () => void
   gridSize: GridSize
   onGridSizeChange: (size: GridSize) => void
   reorderMode: boolean
@@ -144,6 +186,18 @@ export function LibraryToolbar({
   onFormatFilterChange,
   ratingFilter,
   onRatingFilterChange,
+  stickerFilter,
+  onStickerFilterChange,
+  starFilter,
+  onStarFilterChange,
+  medalFilter,
+  onMedalFilterChange,
+  onSecretCode,
+  onMissionCode,
+  onAccomplishmentsCode,
+  onCreditsCode,
+  onArenaCode,
+  onCodesListCode,
   gridSize,
   onGridSizeChange,
   reorderMode,
@@ -160,6 +214,7 @@ export function LibraryToolbar({
 }: LibraryToolbarProps) {
   const [openMenu, setOpenMenu] = useState<'sort' | 'filter' | 'settings' | 'profile' | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const secretBufferRef = useRef<number[]>([])
   const { theme, setTheme } = useTheme()
   const sortLabels = {
     ...BASE_SORT_LABELS,
@@ -281,9 +336,42 @@ export function LibraryToolbar({
     if (next.has(rating)) next.delete(rating)
     else next.add(rating)
     onRatingFilterChange(next)
+
+    if (onSecretCode || onMissionCode || onAccomplishmentsCode || onCreditsCode || onArenaCode || onCodesListCode) {
+      const buffer = [...secretBufferRef.current, rating].slice(-SECRET_CODE_LENGTH)
+      secretBufferRef.current = buffer
+      const matches = (code: number[]) =>
+        buffer.length === code.length && buffer.every((v, i) => v === code[i])
+
+      if (onSecretCode && matches(SECRET_CODE)) {
+        secretBufferRef.current = []
+        onSecretCode()
+      } else if (onMissionCode && matches(MISSION_CODE)) {
+        secretBufferRef.current = []
+        onMissionCode()
+      } else if (onAccomplishmentsCode && matches(ACCOMPLISHMENTS_CODE)) {
+        secretBufferRef.current = []
+        onAccomplishmentsCode()
+      } else if (onCreditsCode && matches(CREDITS_CODE)) {
+        secretBufferRef.current = []
+        onCreditsCode()
+      } else if (onArenaCode && gridSize === 'xxxs' && matches(ARENA_CODE)) {
+        secretBufferRef.current = []
+        onArenaCode()
+      } else if (onCodesListCode && matches(CODES_LIST_CODE)) {
+        secretBufferRef.current = []
+        onCodesListCode()
+      }
+    }
   }
 
-  const filterCount = genreFilter.size + formatFilter.size + (ratingFilter?.size ?? 0)
+  const filterCount =
+    genreFilter.size +
+    formatFilter.size +
+    (ratingFilter?.size ?? 0) +
+    (stickerFilter ? 1 : 0) +
+    (starFilter ? 1 : 0) +
+    (medalFilter ? 1 : 0)
 
   return (
     <div ref={containerRef} className="relative mx-auto flex max-w-3xl items-center gap-1 px-4 py-1">
@@ -383,6 +471,55 @@ export function LibraryToolbar({
               </>
             )}
 
+            {(onStickerFilterChange || onStarFilterChange || onMedalFilterChange) && (
+              <>
+                <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                  Badges
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {onStickerFilterChange && (
+                    <button
+                      type="button"
+                      onClick={() => onStickerFilterChange(!stickerFilter)}
+                      aria-pressed={!!stickerFilter}
+                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                        stickerFilter ? 'border-ink bg-ink text-ink-inverse' : 'border-hairline text-ink'
+                      }`}
+                    >
+                      <StickerIcon on={!!stickerFilter} size={14} />
+                      Sticker books
+                    </button>
+                  )}
+                  {onStarFilterChange && (
+                    <button
+                      type="button"
+                      onClick={() => onStarFilterChange(!starFilter)}
+                      aria-pressed={!!starFilter}
+                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                        starFilter ? 'border-ink bg-ink text-ink-inverse' : 'border-hairline text-ink'
+                      }`}
+                    >
+                      <span aria-hidden="true">⭐</span>
+                      Star books
+                    </button>
+                  )}
+                  {onMedalFilterChange && (
+                    <button
+                      type="button"
+                      onClick={() => onMedalFilterChange(!medalFilter)}
+                      aria-pressed={!!medalFilter}
+                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+                        medalFilter ? 'border-ink bg-ink text-ink-inverse' : 'border-hairline text-ink'
+                      }`}
+                    >
+                      <span aria-hidden="true">🏅</span>
+                      Medal books
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+
             {genres.length > 0 && (
               <>
                 <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
@@ -414,6 +551,9 @@ export function LibraryToolbar({
                   onGenreFilterChange(new Set())
                   onFormatFilterChange(new Set())
                   onRatingFilterChange?.(new Set())
+                  onStickerFilterChange?.(false)
+                  onStarFilterChange?.(false)
+                  onMedalFilterChange?.(false)
                 }}
                 className="mt-3 text-xs font-medium text-muted underline"
               >
@@ -464,7 +604,7 @@ export function LibraryToolbar({
             <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
               Grid Size
             </p>
-            <div className="flex gap-1.5 px-3 pb-1.5 pt-0.5">
+            <div className="grid grid-cols-4 gap-1.5 px-3 pb-1.5 pt-0.5">
               {GRID_SIZES.map((size) => (
                 <button
                   key={size}
@@ -473,7 +613,7 @@ export function LibraryToolbar({
                     onGridSizeChange(size)
                     setOpenMenu(null)
                   }}
-                  className={`flex-1 rounded-full border py-1 text-xs font-medium ${
+                  className={`rounded-full border py-1 text-xs font-medium ${
                     size === gridSize
                       ? 'border-ink bg-ink text-ink-inverse'
                       : 'border-hairline text-ink'

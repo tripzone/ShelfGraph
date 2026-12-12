@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { GenreCombobox } from './GenreCombobox'
+import { StickerIcon } from './StickerIcon'
 import type { EditableBookDetails } from '../../hooks/useLibraryActions'
-import type { BookFormat, BookMetadata } from '../../types/book'
+import { MEDAL_EMOJI, MEDAL_RANKS, type BookFormat, type BookMetadata, type Medal } from '../../types/book'
 
 const MONTH_NAMES = [
   'January',
@@ -22,6 +23,9 @@ const FORMATS: BookFormat[] = ['physical', 'ebook', 'audio']
 
 interface DetailModalBook extends BookMetadata {
   rating?: number | null
+  isSticker?: boolean | null
+  hasGoldStar?: boolean | null
+  medal?: Medal | null
   finishedYear?: number | null
   finishedMonth?: number | null
   format?: BookFormat | null
@@ -33,6 +37,15 @@ interface DetailModalProps {
   book: DetailModalBook
   onClose: () => void
   onRate?: (rating: number) => void
+  /** When provided, shows the sticker-book toggle to the right of the stars (Read tab only). */
+  onToggleSticker?: (on: boolean) => void
+  /** When provided, shows the gold-star toggle beside the ribbon (Read tab only). */
+  onToggleGoldStar?: (on: boolean) => void
+  /**
+   * When provided, shows the 1st/2nd/3rd medal picker beside the ribbon (Read tab only). Only
+   * one book in the whole library can hold a given rank at a time.
+   */
+  onSetMedal?: (medal: Medal | null) => void
   /** When provided, shows a cover-edit affordance that uploads the chosen image. */
   onChangeCover?: (file: File) => Promise<void>
   /** When provided and the cover differs from `defaultCoverUrl`, shows a "Reset" action. */
@@ -60,6 +73,9 @@ export function DetailModal({
   book,
   onClose,
   onRate,
+  onToggleSticker,
+  onToggleGoldStar,
+  onSetMedal,
   onChangeCover,
   onResetCover,
   onSetFinishedDate,
@@ -306,8 +322,15 @@ export function DetailModal({
                 </>
               )}
 
-              {(onRate || book.rating != null) && (
-                <div className="mt-3 flex gap-1">
+              {(onRate ||
+                book.rating != null ||
+                onToggleSticker ||
+                book.isSticker ||
+                onToggleGoldStar ||
+                book.hasGoldStar ||
+                onSetMedal ||
+                book.medal) && (
+                <div className="mt-3 flex flex-wrap items-center gap-1">
                   {[1, 2, 3, 4, 5].map((star) =>
                     onRate ? (
                       <button
@@ -332,6 +355,73 @@ export function DetailModal({
                         ★
                       </span>
                     ),
+                  )}
+
+                  {(onToggleSticker || book.isSticker) &&
+                    (onToggleSticker ? (
+                      <button
+                        type="button"
+                        onClick={() => onToggleSticker(!book.isSticker)}
+                        aria-pressed={!!book.isSticker}
+                        aria-label={book.isSticker ? 'Remove sticker' : 'Make this a sticker book'}
+                        className="ml-4 flex h-7 w-7 items-center justify-center"
+                      >
+                        <StickerIcon on={!!book.isSticker} size={22} />
+                      </button>
+                    ) : (
+                      <span className="ml-4 flex h-7 w-7 items-center justify-center" aria-hidden="true">
+                        <StickerIcon on={!!book.isSticker} size={22} />
+                      </span>
+                    ))}
+
+                  {(onToggleGoldStar || book.hasGoldStar) &&
+                    (onToggleGoldStar ? (
+                      <button
+                        type="button"
+                        onClick={() => onToggleGoldStar(!book.hasGoldStar)}
+                        aria-pressed={!!book.hasGoldStar}
+                        aria-label={book.hasGoldStar ? 'Remove gold star' : 'Give this book a gold star'}
+                        className={`ml-2 flex h-7 w-7 items-center justify-center text-xl leading-none ${
+                          book.hasGoldStar ? '' : 'opacity-30 grayscale'
+                        }`}
+                      >
+                        ⭐
+                      </button>
+                    ) : (
+                      <span
+                        className="ml-2 flex h-7 w-7 items-center justify-center text-xl leading-none"
+                        aria-hidden="true"
+                      >
+                        ⭐
+                      </span>
+                    ))}
+
+                  {(onSetMedal || book.medal) && (
+                    <span className="ml-2 flex items-center gap-0.5">
+                      {onSetMedal
+                        ? MEDAL_RANKS.map((rank) => (
+                            <button
+                              key={rank}
+                              type="button"
+                              onClick={() => onSetMedal(book.medal === rank ? null : rank)}
+                              aria-pressed={book.medal === rank}
+                              aria-label={`${book.medal === rank ? 'Remove' : 'Give'} the ${rank} medal`}
+                              className={`flex h-7 w-7 items-center justify-center text-lg leading-none ${
+                                book.medal === rank ? '' : 'opacity-30 grayscale'
+                              }`}
+                            >
+                              {MEDAL_EMOJI[rank]}
+                            </button>
+                          ))
+                        : book.medal && (
+                            <span
+                              className="flex h-7 w-7 items-center justify-center text-lg leading-none"
+                              aria-hidden="true"
+                            >
+                              {MEDAL_EMOJI[book.medal]}
+                            </span>
+                          )}
+                    </span>
                   )}
                 </div>
               )}

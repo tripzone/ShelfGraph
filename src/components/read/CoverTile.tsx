@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import type { UserBook } from '../../types/book'
+import { StickerIcon } from '../shared/StickerIcon'
+import { MEDAL_EMOJI, type UserBook } from '../../types/book'
 
 const LONG_PRESS_MS = 450
 const MOVE_CANCEL_PX = 10
@@ -98,6 +99,26 @@ export function CoverTile({
           {book.title}
         </div>
       )}
+      {(book.isSticker || book.hasGoldStar || book.medal) && (
+        <div className="pointer-events-none absolute right-1 top-1 flex flex-col items-end gap-1">
+          {book.isSticker && (
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 shadow-sm">
+              <StickerIcon on size={15} />
+            </span>
+          )}
+          {book.hasGoldStar && (
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-sm leading-none shadow-sm">
+              ⭐
+            </span>
+          )}
+          {book.medal && (
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-sm leading-none shadow-sm">
+              {MEDAL_EMOJI[book.medal]}
+            </span>
+          )}
+        </div>
+      )}
+
       {(showRating || showPageCount || showRelevancy) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col">
           {showRating && book.rating != null && (

@@ -31,6 +31,13 @@ service cloud.firestore {
       match /pinnedUsers/{pinnedUid} {
         allow read, write: if isOwner(uid);
       }
+
+      // Completed-mission log for the secret 5-5-3-3 "Accomplishments" list — the active
+      // mission itself lives on this user doc's own `mission` field, not here.
+      match /accomplishments/{accomplishmentId} {
+        allow read: if isOwner(uid) || isPublicProfile(uid);
+        allow write: if isOwner(uid);
+      }
     }
 
     // Uniqueness claim for usernames: doc id is the lowercased name, value is { uid }.

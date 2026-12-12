@@ -1,6 +1,11 @@
 export type BookStatus = 'read' | 'to-read'
 export type BookFormat = 'physical' | 'ebook' | 'audio'
 
+/** Podium rank badge. At most one book in the whole library holds each rank at a time. */
+export type Medal = 'gold' | 'silver' | 'bronze'
+export const MEDAL_RANKS: Medal[] = ['gold', 'silver', 'bronze']
+export const MEDAL_EMOJI: Record<Medal, string> = { gold: '🥇', silver: '🥈', bronze: '🥉' }
+
 /** Metadata we cache once, so we never have to hit Google Books again for the same book. */
 export interface BookMetadata {
   googleVolumeId: string
@@ -21,6 +26,16 @@ export interface BookMetadata {
 export interface UserBook extends BookMetadata {
   status: BookStatus
   rating: number | null
+  /** A "sticker book" — a small flag of specialness the reader puts on a favorite read book. */
+  isSticker: boolean
+  /** A gold star badge, independent of the sticker ribbon — any number of books can have one. */
+  hasGoldStar: boolean
+  /** This book's podium rank, if any. */
+  medal: Medal | null
+  /** 1-5 difficulty rating, set only from the secret "Legends" list. */
+  difficulty: number | null
+  /** This book's position in the secret "Legends" list — independent of the main custom order. */
+  legendOrder: number
   finishedYear: number | null
   finishedMonth: number | null // 1-12; only meaningful when finishedYear is set
   format: BookFormat | null
