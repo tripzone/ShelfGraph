@@ -22,7 +22,7 @@ function TabIcon({ children }: { children: ReactNode }) {
 
 const TABS = [
   {
-    to: '/read',
+    to: '/books/read',
     label: 'Read',
     // A closed book.
     icon: (
@@ -32,7 +32,7 @@ const TABS = [
     ),
   },
   {
-    to: '/to-read',
+    to: '/books/to-read',
     label: 'To-Read',
     // A bookmark.
     icon: (
@@ -42,7 +42,7 @@ const TABS = [
     ),
   },
   {
-    to: '/discover',
+    to: '/books/discover',
     label: 'Discover',
     // A compass.
     icon: (
@@ -74,7 +74,7 @@ export function TabBar() {
                 <span className="relative inline-flex flex-col items-center gap-0.5 sm:flex-row sm:gap-1.5">
                   {tab.icon}
                   {tab.label}
-                  {tab.to === '/discover' && discovering && (
+                  {tab.to === '/books/discover' && discovering && (
                     <span
                       aria-label="Finding recommendations"
                       className="absolute -right-2.5 top-0 h-1.5 w-1.5 animate-pulse rounded-full bg-ink"

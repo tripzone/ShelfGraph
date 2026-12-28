@@ -32,6 +32,11 @@ service cloud.firestore {
         allow read, write: if isOwner(uid);
       }
 
+      // Homepage bookshelf: category books on the user's profile shelf.
+      match /shelfCategories/{categoryId} {
+        allow read, write: if isOwner(uid);
+      }
+
       // Completed-mission log for the secret 5-5-3-3 "Accomplishments" list — the active
       // mission itself lives on this user doc's own `mission` field, not here.
       match /accomplishments/{accomplishmentId} {
