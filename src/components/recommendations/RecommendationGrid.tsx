@@ -44,6 +44,23 @@ const MOODS: { value: DiscoverMood; label: string }[] = [
   { value: 'heartwarming', label: 'Heartwarming' },
 ]
 
+function ChevronIcon({ expanded }: { expanded: boolean }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
+    >
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
+}
+
 function ChipGroup<T extends string>({
   label,
   options,
@@ -94,6 +111,7 @@ export function RecommendationGrid({ uid }: { uid: string | undefined }) {
   const pushToast = useUiStore((s) => s.pushToast)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [savedOpen, setSavedOpen] = useState(true)
   const selectedIsSaved = saved.some((b) => b.googleVolumeId === selectedId)
   const selected =
     books.find((b) => b.googleVolumeId === selectedId) ??
@@ -252,16 +270,27 @@ export function RecommendationGrid({ uid }: { uid: string | undefined }) {
 
       {saved.length > 0 && (
         <div className="pt-2">
-          <h3 className="px-2 pb-2 text-sm font-semibold text-ink">Saved for later</h3>
-          <div className="flex snap-x gap-3 overflow-x-auto px-2 pb-3">
-            {saved.map((book) => (
-              <RecCard
-                key={book.googleVolumeId}
-                book={book}
-                onClick={() => setSelectedId(book.googleVolumeId)}
-              />
-            ))}
-          </div>
+          <button
+            type="button"
+            onClick={() => setSavedOpen((open) => !open)}
+            aria-expanded={savedOpen}
+            className="flex w-full items-center gap-1.5 px-2 pb-2 text-left"
+          >
+            <h3 className="text-sm font-semibold text-ink">Saved for later</h3>
+            <span className="text-xs text-muted">{saved.length}</span>
+            <ChevronIcon expanded={savedOpen} />
+          </button>
+          {savedOpen && (
+            <div className="flex snap-x gap-3 overflow-x-auto px-2 pb-3">
+              {saved.map((book) => (
+                <RecCard
+                  key={book.googleVolumeId}
+                  book={book}
+                  onClick={() => setSelectedId(book.googleVolumeId)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
